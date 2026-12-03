@@ -1,59 +1,76 @@
 rules:
   - id: orders_order_id_not_blank
-    table: raw.orders
+    table: stage.orders
     dimension: completeness
     severity: fail
-    sql: SELECT order_id FROM raw.orders WHERE order_id = ''
+    where: _batch_date = CAST(:batch_date AS date)
+    sql: >
+          SELECT order_id FROM stage.orders
+          WHERE order_id = ''
+          AND _batch_date = CAST(:batch_date AS date)
 
   - id: orders_delivered_has_delivery_date
-    table: raw.orders
+    table: stage.orders
     dimension: completeness
     severity: fail
+    where: _batch_date = CAST(:batch_date AS date)
     sql: >
-      SELECT order_id FROM raw.orders
+      SELECT order_id FROM stage.orders
       WHERE order_status = 'delivered' AND order_delivered_customer_date = ''
+      and _batch_date = CAST(:batch_date AS date)
 
   - id: orders_status_allowed
-    table: raw.orders
+    table: stage.orders
     dimension: validity
     severity: fail
+    where: _batch_date = CAST(:batch_date AS date)
     sql: >
-      SELECT order_id FROM raw.orders
+      SELECT order_id FROM stage.orders
       WHERE order_status NOT IN ('delivered','shipped','canceled','unavailable',
                                  'invoiced','processing','created','approved')
+          AND _batch_date = CAST(:batch_date AS date)
 
   - id: orders_order_id_unique
-    table: raw.orders
+    table: stage.orders
     dimension: uniqueness
     severity: fail
+    where: _batch_date = CAST(:batch_date AS date)
     sql: >
-      SELECT order_id FROM raw.orders
+      SELECT order_id FROM stage.orders
+      WHERE _batch_date = CAST(:batch_date AS date)
       GROUP BY order_id HAVING count(*) > 1
 
   - id: orders_delivered_has_approval_date
-    table: raw.orders
+    table: stage.orders
     dimension: completeness
     severity: fail
+    where: _batch_date = CAST(:batch_date AS date)
     sql: >
-      SELECT order_id FROM raw.orders
+      SELECT order_id FROM stage.orders
       WHERE order_status = 'delivered' AND order_approved_at = ''
+      and  _batch_date = CAST(:batch_date AS date)
 
   - id: orders_canceled_not_delivered
-    table: raw.orders
+    table: stage.orders
     dimension: validity
     severity: warn
+    where: _batch_date = CAST(:batch_date AS date)
     sql: >
-      SELECT order_id FROM raw.orders
+      SELECT order_id FROM stage.orders
       WHERE order_status = 'canceled' AND order_delivered_customer_date <> ''
+      AND _batch_date = CAST(:batch_date AS date)
+
 
   - id: orders_delivery_after_purchase
-    table: raw.orders
+    table: stage.orders
     dimension: validity
     severity: fail
+    where: _batch_date = CAST(:batch_date AS date)
     sql: >
-      SELECT order_id FROM raw.orders
+      SELECT order_id FROM stage.orders
       WHERE order_delivered_customer_date <> ''
         AND order_delivered_customer_date::timestamp < order_purchase_timestamp::timestamp
+        AND _batch_date = CAST(:batch_date AS date)
 
   - id: items_price_positive
     table: raw.order_items
@@ -88,6 +105,7 @@ rules:
     table: stage.orders
     dimension: freshness
     severity: fail
+    where: _batch_date = CAST(:batch_date AS date)
     sql: |
       SELECT CAST(:batch_date AS date) AS batch_date,
              max(order_purchase_timestamp)::date AS latest_date
