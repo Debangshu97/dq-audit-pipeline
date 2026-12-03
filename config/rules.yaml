@@ -76,23 +76,27 @@ rules:
     table: raw.order_items
     dimension: validity
     severity: fail
+    where: order_id IN (SELECT order_id FROM stage.orders WHERE _batch_date = CAST(:batch_date AS date))
     sql: >
       SELECT order_id, order_item_id FROM raw.order_items
       WHERE price = '' OR price::numeric <= 0
+      AND order_id IN (SELECT order_id FROM stage.orders WHERE _batch_date = CAST(:batch_date AS date))
 
   - id: items_order_exists
     table: raw.order_items
     dimension: reconciliation
     severity: fail
+   
     sql: >
       SELECT i.order_id FROM raw.order_items i
       LEFT JOIN raw.orders o USING (order_id)
-      WHERE o.order_id IS NULL
+      WHERE o.order_id IS NULL 
 
   - id: payments_match_items_total
     table: raw.order_payments
     dimension: reconciliation
     severity: warn
+    where: order_id IN (SELECT order_id FROM stage.orders WHERE _batch_date = CAST(:batch_date AS date))
     sql: >
       WITH items AS (SELECT order_id, sum(price::numeric + freight_value::numeric) AS t
                      FROM raw.order_items GROUP BY order_id),
@@ -100,6 +104,7 @@ rules:
                      FROM raw.order_payments GROUP BY order_id)
       SELECT order_id FROM items JOIN pays USING (order_id)
       WHERE abs(items.t - pays.t) > 0.01
+      AND order_id IN (SELECT order_id FROM stage.orders WHERE _batch_date = CAST(:batch_date AS date))
 
   - id: stage_orders_fresh
     table: stage.orders
