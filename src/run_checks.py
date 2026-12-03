@@ -76,7 +76,7 @@ def main():
                         SELECT :run_id, :rule_id, to_jsonb(f)
                         FROM ({r['sql']}) f LIMIT 20
                     """),
-                    dict(run_id=run_id, rule_id=r["id"])
+                    {**params, "run_id": run_id, "rule_id": r["id"]},
                 )
             print(f"{status:5s} {r['id']:40s} {failed:>6,} / {checked:,}")
     print(f"run {run_id} done")
