@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS audit.check_results (
   rows_failed  bigint,
   pass_rate    numeric(7,4),
   status       text,
-  duration_s   numeric(8,2)
+  duration_s   numeric(8,2),
+  batch_date   date
 );
 CREATE TABLE IF NOT EXISTS audit.failed_samples (
   run_id     text,
@@ -51,23 +52,28 @@ def main():
             status = "pass" if failed == 0 else r["severity"]
             conn.execute(
                 text("""
-                    INSERT INTO audit.check_results VALUES
-                    (:run_id, :run_ts, :rule_id, :tbl, :dim, :sev,
-                     :chk, :fail, :rate, :status, :dur)
+                    INSERT INTO audit.check_results
+                  (run_id, run_ts, rule_id, table_name, dimension, severity,
+                   rows_checked, rows_failed, pass_rate, status, duration_s, batch_date)
+                VALUES
+                  (:run_id, :run_ts, :rule_id, :table_name, :dimension, :severity,
+                   :rows_checked, :rows_failed, :pass_rate, :status, :duration_s,
+                   CAST(:batch_date AS date))
                 """),
-                dict(
-                    run_id=run_id,
-                    run_ts=run_ts,
-                    rule_id=r["id"],
-                    tbl=r["table"],
-                    dim=r["dimension"],
-                    sev=r["severity"],
-                    chk=checked,
-                    fail=failed,
-                    rate=rate,
-                    status=status,
-                    dur=time.time() - start,
-                ),
+                {
+                    **params,
+                    "run_id": run_id,
+                    "run_ts": run_ts,
+                    "rule_id": r["id"],
+                    "table_name": r["table"],
+                    "dimension": r["dimension"],
+                    "severity": r["severity"],
+                    "rows_checked": checked,
+                    "rows_failed": failed,
+                    "pass_rate": rate,
+                    "status": status,
+                    "duration_s": time.time() - start,
+                },
             )
             if failed:
                 conn.execute(
