@@ -1,10 +1,12 @@
 import sys
-
-import time, uuid
+import time
+import uuid
 from datetime import datetime
 from pathlib import Path
+
 import yaml
 from sqlalchemy import text
+
 from db import get_engine
 
 batch_date = sys.argv[1] if len(sys.argv) > 1 else None
@@ -46,8 +48,10 @@ def main():
             start = time.time()
             where = f" WHERE {r['where']}" if r.get("where") else ""
             checked_sql = f"SELECT count(*) FROM {r['table']}{where}"
-            checked = conn.execute(text(checked_sql),params).scalar()
-            failed = conn.execute(text(f"SELECT count(*) FROM ({r['sql']}) f"),params).scalar()
+            checked = conn.execute(text(checked_sql), params).scalar()
+            failed = conn.execute(
+                text(f"SELECT count(*) FROM ({r['sql']}) f"), params
+            ).scalar()
             rate = 1 - failed / checked if checked else 1
             status = "pass" if failed == 0 else r["severity"]
             conn.execute(
@@ -80,7 +84,7 @@ def main():
                     text(f"""
                         INSERT INTO audit.failed_samples
                         SELECT :run_id, :rule_id, to_jsonb(f)
-                        FROM ({r['sql']}) f LIMIT 20
+                        FROM ({r["sql"]}) f LIMIT 20
                     """),
                     {**params, "run_id": run_id, "rule_id": r["id"]},
                 )

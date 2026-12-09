@@ -1,8 +1,10 @@
 import os
+
 from dotenv import load_dotenv
-from sqlalchemy import create_engine,text
+from sqlalchemy import create_engine, text
 
 load_dotenv()
+
 
 def get_engine():
     url = (
@@ -10,6 +12,7 @@ def get_engine():
         f"@{os.environ['PGHOST']}:{os.environ['PGPORT']}/{os.environ['PGDATABASE']}"
     )
     return create_engine(url)
+
 
 if __name__ == "__main__":
     with get_engine().connect() as conn:

@@ -1,4 +1,5 @@
-import subprocess, sys
+import subprocess
+import sys
 from datetime import date, timedelta
 
 start, end = date(2018, 7, 23), date(2018, 8, 21)
